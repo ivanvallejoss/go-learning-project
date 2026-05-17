@@ -15,25 +15,25 @@ type Result struct {
 }
 
 func main() {
-	// 0 -- PREPARACION
+	// 0 -- Getting Ready
 
-	// Canales sin buffer para comunicacion sincrona
+	// Channels without buffer to get a sync comunication
 	lineaCh := make(chan string)
 	resultCh := make(chan Result)
 
-	// El WaitGroup para vigilar a los workers (Parsers)
+	// WaitGroup observing the workers (Parsers)
 	var wg sync.WaitGroup
 
-	// 1 -- Producer (lee el stdin)
+	// 1 -- Producer (reads stdin)
 	go func() {
 		scanner := bufio.NewScanner(os.Stdin)
 
-		// Se bloquea leyendo hasta recibir un EOF
+		// Keeps reading until it receives an EOF
 		for scanner.Scan() {
 			lineaCh <- scanner.Text()
 		}
 
-		// EOF alcanzado: cerramos la cinta transportadora
+		// EOF reached: closing the channel
 		close(lineaCh)
 	}()
 
@@ -41,13 +41,12 @@ func main() {
 	const numWorkers = 1
 
 	for i := 0; i < numWorkers; i++ {
-		wg.Add(1) // Avisamos que un nuevo operario entra a trabajar
+		wg.Add(1) // A new worker is joining
 
 		go func(workerID int) {
-			defer wg.Done() // Al terminar su funcion, avisa que se va
+			defer wg.Done()
 
-			// El range compite amigablemente por las lineas
-			// Cuando lineaCh se cierre, este for termina automaticamente
+			// When lineaCh gets close this for ends
 			for linea := range lineaCh {
 				exp, err := expense.ParseExpense(linea)
 				resultCh <- Result{Exp: exp, Err: err}
@@ -55,20 +54,20 @@ func main() {
 		}(i)
 	}
 
-	// El vigilante (Coordinador de cierre)
+	// The observer (closing coordinator)
 
-	// Esta goroutine solo existe para esperar y cerrar la puerta
-	// Si pusieramos wg.Wait() directamente en main, bloqueariamos el programa
+	// This goroutin is in charge of closing the channel when every worker is done
+	// If wg.Wait where straight in main we'd have been blocking the code
 	go func() {
 		wg.Wait()
 		close(resultCh)
 	}()
 
-	// 3 -- Consumer (Reporte Final)
+	// 3 -- Consumer (Final Report)
 
-	// Esto NO corre en una goroutine separada
-	// Corre en el hilo principal (main)
-	// Esto es lo que mantiene vivo al programa
+	// This is NOT a new separate goroutine
+	// This is running in main
+	// This is what keeps the code alive
 
 	fmt.Println("---- INICIANDO PROCESAMIENTO ----")
 	fmt.Println("Por favor, ingrese su gasto:")

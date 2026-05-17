@@ -58,11 +58,11 @@ func TestParseExpense(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		// Uso de t.Run para subtests
+		// t.Run for subtests
 		t.Run(tc.name, func(t *testing.T) {
 			monto, desc, err := parseExpense(tc.input)
 
-			// Validacion de error
+			// if the error is critical. we send "Fatalf"
 			if tc.expectErr != nil {
 				if !errors.Is(err, tc.expectErr) {
 					t.Fatalf("Error incorrecto: se esperaba: %v, se obtuvo: %v", tc.expectErr, err)

@@ -16,10 +16,10 @@ type Response struct {
 }
 
 type WebhookHandler struct {
-	q queue.Queue // Dependemos de la interfaz, no de Redis
+	q queue.Queue // Because of this we are depending on the interface and not on Redis
 }
 
-// CONSTRUCTOR del struct (Exige que l epasen algo que cumpla con la interfaz queue)
+// struct CONSTRUCTOR requires SOMETHING that satisfies the Queue interface
 func NewWebhookHandler(q queue.Queue) *WebhookHandler {
 	return &WebhookHandler{q: q}
 }
@@ -72,7 +72,9 @@ func (h *WebhookHandler) HandleExpense(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// Funcion auxiliar para evitar repetirnos
+// Aux Func to avoid repeting it in every "if err != nil ..."
+
+// and we are always sending "ok" because that's what Telegram expects
 func ResponderOk(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(Response{Status: "ok"})
